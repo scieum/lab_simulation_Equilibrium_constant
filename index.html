@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>평형 상수(K) 계산 - 가상 실험실</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* =========================================
+           1. 폰트 및 기본 설정 (Base & Typography)
+           ========================================= */
+        @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css");
+
+        :root {
+            --primary-color: #4f46e5; /* Indigo-600 */
+            --primary-hover: #4338ca; /* Indigo-700 */
+            --bg-color: #f8fafc;      /* Slate-50 */
+            --text-main: #1e293b;     /* Slate-800 */
+            --text-sub: #64748b;      /* Slate-500 */
+            --panel-bg: rgba(255, 255, 255, 0.9);
+            --color-no2: #dc2626;  
+            --color-n2o4: #2563eb; 
+        }
+
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            overflow-x: hidden; /* 가로 스크롤 방지 */
+            min-height: 100vh;
+        }
+
+        /* 화면 숨김 유틸리티 */
+        .hidden-screen {
+            display: none !important;
+        }
+
+        /* =========================================
+           2. 랜딩 페이지 스타일 (Landing Page)
+           ========================================= */
+        #landing-page {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            background: var(--bg-color);
+            overflow: hidden;
+        }
+
+        /* 배경 블롭(Blob) 애니메이션 */
+        .bg-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.5;
+            animation: blob-float 10s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: -1;
+        }
+        .blob-1 { top: -10%; left: -10%; width: 500px; height: 500px; background: #e0e7ff; animation-delay: 0s; }
+        .blob-2 { bottom: -10%; right: -10%; width: 500px; height: 500px; background: #fae8ff; animation-delay: -2s; }
+        .blob-3 { top: 40%; left: 40%; width: 300px; height: 300px; background: #eff6ff; animation-delay: -4s; }
+
+        @keyframes blob-float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(20px, -20px) scale(1.1); }
+        }
+
+        .landing-content {
+            text-align: center;
+            z-index: 1;
+            padding: 0 20px;
+            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            margin-bottom: 60px; /* 푸터 공간 확보 */
+        }
+
+        .label-xs {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+            display: inline-block;
+            background: rgba(79, 70, 229, 0.1);
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+
+        .main-title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            line-height: 1.1;
+            margin: 0 0 1.5rem 0;
+            color: #0f172a;
+            letter-spacing: -0.02em;
+        }
+
+        .sub-desc {
+            font-size: 1.125rem;
+            color: var(--text-sub);
+            margin-bottom: 3rem;
+            line-height: 1.6;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .btn-start {
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 1rem 2.5rem;
+            border-radius: 3rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.4);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-start:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px -5px rgba(79, 70, 229, 0.5);
+        }
+        .btn-start:active { transform: scale(0.98); }
+
+        /* Footer 스타일 (Tailwind 변환) */
+        .footer-container {
+            position: absolute;
+            bottom: 2rem; /* bottom-8 */
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem; /* gap-2 */
+            color: #94a3b8; /* text-slate-400 */
+            font-size: 0.75rem; /* text-xs */
+            font-weight: 500; /* font-medium */
+            z-index: 10;
+        }
+
+        .footer-link {
+            transition: opacity 0.2s;
+            display: flex;
+            align-items: center;
+        }
+        .footer-link:hover {
+            opacity: 0.8;
+        }
+
+        .notion-icon {
+            width: 1rem; /* w-4 */
+            height: 1rem; /* h-4 */
+            opacity: 0.6;
+            transition: all 0.2s;
+            filter: grayscale(100%);
+        }
+        .footer-link:hover .notion-icon {
+            opacity: 1;
+            filter: grayscale(0%);
+        }
+
+        /* 애니메이션 */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* =========================================
+           3. 시뮬레이션 화면 스타일 (Simulation UI)
+           ========================================= */
+        #simulation-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px; /* Reduced padding (originally 40px 20px) */
+            animation: fadeIn 0.8s ease forwards;
+            max-width: 960px; /* Reduced max-width (originally 1200px) -> approx 80% */
+            margin: 0 auto;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .header { text-align: center; margin-bottom: 20px; /* Reduced from 30px */ }
+        .header h1 { margin: 0; font-size: 1.8rem; /* Reduced from 2rem */ font-weight: 800; color: #1e293b; }
+        .header p { margin: 6px 0 0; color: var(--text-sub); font-size: 0.95rem; /* Slightly reduced */ }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px; /* Reduced gap (originally 24px) */
+            width: 100%;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border-radius: 16px; /* Slightly smaller radius */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e8f0;
+            padding: 16px; /* Reduced padding (originally 24px) */
+            backdrop-filter: blur(10px);
+        }
+
+        .status-bar {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            font-weight: 700;
+        }
+        .stat-box { text-align: center; }
+        .stat-label { font-size: 0.8rem; color: var(--text-sub); display: block; margin-bottom: 4px; }
+        .stat-val { font-size: 1.4rem; /* Reduced from 1.6rem */ font-feature-settings: "tnum"; font-weight: 800; }
+        
+        .dot {
+            display: inline-block; width: 8px; height: 8px; /* Slightly smaller dot */
+            border-radius: 50%; margin-right: 6px;
+        }
+
+        .k-tag { 
+            background: #fff1f2; color: #be123c; 
+            padding: 6px 16px; /* Compact padding */
+            border-radius: 30px; 
+            border: 1px solid #fda4af; font-size: 1rem; /* Reduced font size */
+        }
+
+        .canvas-wrap {
+            position: relative;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            overflow: hidden;
+            aspect-ratio: 1/1;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.02);
+        }
+        canvas { display: block; width: 100%; height: 100%; }
+
+        .controls {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px; /* Reduced gap */
+        }
+        
+        .btn-control {
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 12px; /* Reduced padding */
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .btn-control:hover { 
+            transform: translateY(-2px); 
+            border-color: var(--primary-color); 
+            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.1); 
+        }
+        .btn-control:active { transform: scale(0.98); }
+
+        .btn-title { font-weight: 800; font-size: 1rem; /* Slightly reduced */ margin-bottom: 2px; display: block; }
+        .btn-desc { font-size: 0.75rem; color: var(--text-sub); line-height: 1.3; }
+
+        .btn-pause { background: #fefce8; border-color: #fde047; }
+        .btn-pause.paused { background: #fee2e2; border-color: #fca5a5; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); } 70% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
+    </style>
+</head>
+<body>
+
+    <!-- 1. 랜딩 페이지 (첫 화면) -->
+    <div id="landing-page">
+        <!-- 배경 장식 (Blobs) -->
+        <div class="bg-blob blob-1"></div>
+        <div class="bg-blob blob-2"></div>
+        <div class="bg-blob blob-3"></div>
+
+        <div class="landing-content">
+            <span class="label-xs">Virtual Science Lab</span>
+            <h1 class="main-title">평형 상수(K) 계산</h1>
+            <p class="sub-desc">
+                2NO₂(g) ⇄ N₂O₄(g) 반응 실험을 통해<br>
+                동적 평형 상태와 농도 변화를 3차원 시뮬레이션으로 확인해보세요.
+            </p>
+            <button class="btn-start" onclick="enterLab()">
+                실험 시작하기 
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+        </div>
+
+        <!-- Footer 추가 -->
+        <footer class="footer-container">
+            <span>© 2025 사이음(sci_eum). 과학의 사이, 사람을 잇다.</span>
+            <a href="https://knuechem13.notion.site/ebd/2ba137a305b880fbac23d7b204098e51" target="_blank" class="footer-link" title="오류 문의">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/e/e9/Notion-logo.svg" alt="Notion" class="notion-icon">
+            </a>
+        </footer>
+    </div>
+
+    <!-- 2. 시뮬레이션 화면 (초기 숨김) -->
+    <div id="simulation-container" class="hidden-screen">
+        <div class="header">
+            <h1>평형 상수 실험실</h1>
+            <p>2NO₂(g) ⇄ N₂O₄(g), 반응 전 후 온도는 일정</p>
+        </div>
+
+        <div class="grid-container">
+            
+            <div class="panel status-bar">
+                <div class="stat-box" style="color: var(--color-no2);">
+                    <span class="stat-label"><span class="dot" style="background-color: var(--color-no2);"></span>반응물 [NO₂]</span>
+                    <span class="stat-val" id="concA">0.0000 M</span>
+                </div>
+                <div class="stat-box">
+                    <span class="k-tag">K ≈ <span id="valK">...</span></span>
+                </div>
+                <div class="stat-box" style="color: var(--color-n2o4);">
+                    <span class="stat-label"><span class="dot" style="background-color: var(--color-n2o4);"></span>생성물 [N₂O₄]</span>
+                    <span class="stat-val" id="concB">0.0000 M</span>
+                </div>
+            </div>
+
+            <div class="panel" style="padding:10px;">
+                <div class="canvas-wrap">
+                    <canvas id="simCanvas" width="450" height="450"></canvas>
+                </div>
+            </div>
+
+            <div class="panel" style="padding:10px;">
+                <div class="canvas-wrap">
+                    <canvas id="chartCanvas"></canvas>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn-control" onclick="startScenario('A')">
+                    <span class="btn-title" style="color:var(--color-no2)">실험 (가)</span>
+                    <span class="btn-desc">초기 농도<br>[NO₂] 0.06 M</span>
+                </button>
+                <button class="btn-control" onclick="startScenario('B')">
+                    <span class="btn-title" style="color:var(--color-n2o4)">실험 (나)</span>
+                    <span class="btn-desc">초기 농도<br>[N₂O₄] 0.04 M</span>
+                </button>
+                <button class="btn-control" onclick="startScenario('C')">
+                    <span class="btn-title" style="color:#7e22ce">실험 (다)</span>
+                    <span class="btn-desc">혼합 초기 농도<br>NO₂ & N₂O₄</span>
+                </button>
+                <button class="btn-control btn-pause" id="pauseBtn" onclick="togglePause()">
+                    <span class="btn-title" id="pauseText">⏸ 일시정지</span>
+                    <span class="btn-desc">화면 멈춤/재개</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- 화면 전환 로직 ---
+    function enterLab() {
+        const landing = document.getElementById('landing-page');
+        const sim = document.getElementById('simulation-container');
+        
+        // 랜딩 페이지 페이드 아웃
+        landing.style.transition = 'opacity 0.5s ease';
+        landing.style.opacity = '0';
+        
+        setTimeout(() => {
+            landing.style.display = 'none';
+            sim.classList.remove('hidden-screen');
+            // 리사이즈 이벤트를 강제로 발생시켜 캔버스 크기 재조정
+            window.dispatchEvent(new Event('resize'));
+        }, 500);
+    }
+
+    // --- 시뮬레이션 로직 (기존 코드 통합) ---
+    window.onload = function() {
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let WIDTH, HEIGHT;
+
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.parentNode.getBoundingClientRect();
+            // 화면에 보일 때만 사이즈 조정
+            if(rect.width > 0) {
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                ctx.scale(dpr, dpr);
+                WIDTH = rect.width;
+                HEIGHT = rect.height;
+            }
+        }
+
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // 설정 변수
+        const SPEED = 2.5; 
+        const RADIUS_A = 4.0; 
+        const RADIUS_B = 4.0; 
+        const PROB_FORWARD = 0.5;
+        const PROB_REVERSE = 0.005;
+
+        // 데이터 설정
+        const SCENARIO_DATA = {
+            'A': { startA: 0.06, startB: 0, endA: 0.0107, endB: 0.0246 },
+            'B': { startA: 0, startB: 0.04, endA: 0.0125, endB: 0.0337 }, 
+            'C': { startA: 0.06, startB: 0.02, endA: 0.0141, endB: 0.0429 }
+        };
+
+        let currentScenario = 'A';
+        let particles = [];
+        let kHistory = [];
+        let chart;
+        let timeStep = 0;
+        let isPaused = false;
+        let simulationStarted = false;
+
+        Chart.defaults.font.family = "'Pretendard', sans-serif";
+
+        class Particle {
+            constructor(type, x, y) {
+                this.type = type; 
+                this.x = x || Math.random() * (WIDTH - 10) + 5;
+                this.y = y || Math.random() * (HEIGHT - 10) + 5;
+                const angle = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(angle) * SPEED;
+                this.vy = Math.sin(angle) * SPEED;
+                this.cooldown = 20; 
+            }
+
+            update() {
+                if(isPaused) return;
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.x < RADIUS_A || this.x > WIDTH - RADIUS_A) {
+                    this.vx *= -1;
+                    this.x = Math.max(RADIUS_A, Math.min(WIDTH - RADIUS_A, this.x));
+                }
+                if (this.y < RADIUS_A || this.y > HEIGHT - RADIUS_A) {
+                    this.vy *= -1;
+                    this.y = Math.max(RADIUS_A, Math.min(HEIGHT - RADIUS_A, this.y));
+                }
+                if (this.cooldown > 0) this.cooldown--;
+                if (this.type === 'B' && this.cooldown === 0) {
+                    if (Math.random() < PROB_REVERSE) this.decompose();
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                if (this.type === 'A') {
+                    ctx.fillStyle = '#dc2626'; 
+                    ctx.arc(this.x, this.y, RADIUS_A, 0, Math.PI * 2);
+                } else {
+                    ctx.fillStyle = '#2563eb'; 
+                    ctx.arc(this.x, this.y, RADIUS_B, 0, Math.PI * 2);
+                }
+                ctx.fill();
+            }
+
+            decompose() {
+                this.type = 'dead';
+                let p1 = new Particle('A', this.x - 2, this.y);
+                let p2 = new Particle('A', this.x + 2, this.y);
+                p1.cooldown = 20; p2.cooldown = 20; 
+                p1.vx = -SPEED; p1.vy = -SPEED;
+                p2.vx = SPEED; p2.vy = SPEED;
+                particles.push(p1, p2);
+            }
+        }
+
+        window.startScenario = function(mode) {
+            simulationStarted = true;
+            currentScenario = mode; 
+            particles = [];
+            kHistory = [];
+            timeStep = 0;
+            isPaused = false;
+            updatePauseUI();
+
+            if (chart) {
+                chart.data.labels = [];
+                chart.data.datasets[0].data = [];
+                chart.data.datasets[1].data = [];
+            }
+
+            const data = SCENARIO_DATA[mode];
+            const pCountA = Math.floor(data.startA * 10000); 
+            const pCountB = Math.floor(data.startB * 10000);
+            
+            spawnParticles('A', pCountA);
+            spawnParticles('B', pCountB);
+            
+            pushGraphData(data.startA, data.startB);
+            if (chart) chart.update();
+        }
+
+        function spawnParticles(type, count) {
+            const limit = 600;
+            const actualCount = Math.min(count, limit); 
+            for(let i=0; i<actualCount; i++) particles.push(new Particle(type));
+        }
+
+        window.togglePause = function() {
+            if (!simulationStarted) return;
+            isPaused = !isPaused;
+            updatePauseUI();
+        }
+
+        function updatePauseUI() {
+            const btn = document.getElementById('pauseBtn');
+            const txt = document.getElementById('pauseText');
+            if(isPaused) {
+                txt.innerText = "▶ 다시 시작";
+                btn.classList.add('paused');
+            } else {
+                txt.innerText = "⏸ 일시정지";
+                btn.classList.remove('paused');
+            }
+        }
+
+        function pushGraphData(concA, concB) {
+            if (!chart) return;
+            chart.data.labels.push('');
+            chart.data.datasets[0].data.push(concA);
+            chart.data.datasets[1].data.push(concB);
+        }
+
+        function checkCollisions() {
+            if(isPaused) return;
+            const len = particles.length;
+            for (let i = 0; i < len; i++) {
+                let p1 = particles[i];
+                if (p1.type !== 'A' || p1.type === 'dead') continue;
+                for (let j = i + 1; j < len; j++) {
+                    let p2 = particles[j];
+                    if (p2.type !== 'A' || p2.type === 'dead') continue;
+                    if (p1.cooldown > 0 || p2.cooldown > 0) continue;
+                    let dx = p1.x - p2.x;
+                    let dy = p1.y - p2.y;
+                    if (dx*dx + dy*dy < (RADIUS_A * 2.2) ** 2) {
+                        if (Math.random() < PROB_FORWARD) {
+                            p1.type = 'dead'; p2.type = 'dead';
+                            let newB = new Particle('B', (p1.x+p2.x)/2, (p1.y+p2.y)/2);
+                            newB.cooldown = 30;
+                            particles.push(newB);
+                            break; 
+                        }
+                    }
+                }
+            }
+            particles = particles.filter(p => p.type !== 'dead');
+        }
+
+        function updateStats() {
+            if(isPaused) return;
+            const data = SCENARIO_DATA[currentScenario];
+            const rate = 0.02; 
+            const progress = 1 - Math.exp(-timeStep * rate);
+            
+            let concA = data.startA + (data.endA - data.startA) * progress;
+            let concB = data.startB + (data.endB - data.startB) * progress;
+
+            if (progress > 0.95) {
+                const drift = Math.sin(timeStep * 0.05); 
+                const jitter = (Math.random() - 0.5) * 0.5;
+                const fluctuationA = (drift + jitter) * 0.00004;
+                const fluctuationB = -fluctuationA * 0.5; 
+                concA += fluctuationA;
+                concB += fluctuationB;
+            }
+
+            let currentK = 0;
+            if (concA > 0.0001) currentK = concB / (concA * concA);
+
+            kHistory.push(currentK);
+            if (kHistory.length > 50) kHistory.shift();
+            let avgK = kHistory.reduce((a, b) => a + b, 0) / kHistory.length;
+
+            document.getElementById('concA').innerText = concA.toFixed(4) + " M";
+            document.getElementById('concB').innerText = concB.toFixed(4) + " M";
+            
+            if (timeStep > 50) { 
+                document.getElementById('valK').innerText = avgK.toFixed(0);
+            } else {
+                document.getElementById('valK').innerText = "계산 중...";
+            }
+
+            if (timeStep % 5 === 0) {
+                if (timeStep > 10) { 
+                     pushGraphData(concA, concB);
+                     if(chart.data.labels.length > 300) {
+                         chart.data.labels.shift();
+                         chart.data.datasets[0].data.shift();
+                         chart.data.datasets[1].data.shift();
+                     }
+                     chart.update('none');
+                }
+            }
+            timeStep++;
+        }
+
+        function loop() {
+            // WIDTH, HEIGHT가 정의되었을 때만 그리기
+            if(WIDTH && HEIGHT) {
+                ctx.clearRect(0, 0, WIDTH, HEIGHT);
+                if (simulationStarted) {
+                    for (let i = 0; i < particles.length; i++) {
+                        particles[i].draw(); 
+                        if(!isPaused) particles[i].update();
+                    }
+                    checkCollisions();
+                    updateStats();
+                }
+            }
+            requestAnimationFrame(loop);
+        }
+
+        function initChart() {
+            const ctxChart = document.getElementById('chartCanvas').getContext('2d');
+            
+            let gradientA = ctxChart.createLinearGradient(0, 0, 0, 400);
+            gradientA.addColorStop(0, 'rgba(220, 38, 38, 0.2)');
+            gradientA.addColorStop(1, 'rgba(220, 38, 38, 0)');
+
+            let gradientB = ctxChart.createLinearGradient(0, 0, 0, 400);
+            gradientB.addColorStop(0, 'rgba(37, 99, 235, 0.2)');
+            gradientB.addColorStop(1, 'rgba(37, 99, 235, 0)');
+
+            chart = new Chart(ctxChart, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '[NO₂]',
+                            data: [],
+                            borderColor: '#dc2626',
+                            backgroundColor: gradientA,
+                            borderWidth: 2,
+                            pointRadius: 0, 
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: '[N₂O₄]',
+                            data: [],
+                            borderColor: '#2563eb',
+                            backgroundColor: gradientB,
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.4,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    animation: false,
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', align: 'end' }
+                    },
+                    scales: {
+                        x: { display: false }, 
+                        y: { 
+                            beginAtZero: true, 
+                            max: 0.10,  
+                            title: { display: true, text: '농도 (M)' },
+                            grid: { color: '#f1f5f9' },
+                            ticks: { stepSize: 0.02, font: { family: "'Pretendard'" } }
+                        }
+                    },
+                    elements: { point: { radius: 0 } }
+                }
+            });
+        }
+
+        initChart();
+        loop();
+    };
+</script>
+</body>
+</html>
