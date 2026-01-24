@@ -3,21 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>평형 상수(K) 계산 - 가상 실험실</title>
+    <title>평형 상수</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
     <style>
-        /* =========================================
-           1. 폰트 및 기본 설정 (Base & Typography)
-           ========================================= */
         @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css");
 
         :root {
             --primary-color: #4f46e5; /* Indigo-600 */
             --primary-hover: #4338ca; /* Indigo-700 */
-            --bg-color: #f8fafc;      /* Slate-50 */
-            --text-main: #1e293b;     /* Slate-800 */
-            --text-sub: #64748b;      /* Slate-500 */
+            --bg-color: #f8fafc;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
             --panel-bg: rgba(255, 255, 255, 0.9);
             --color-no2: #dc2626;  
             --color-n2o4: #2563eb; 
@@ -37,8 +34,96 @@
             display: none !important;
         }
 
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 2rem; font-weight: 800; }
+        .header p { margin: 5px 0 0; color: var(--text-sub); font-size: 1rem; }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 1000px;
+            width: 100%;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .status-bar {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .stat-box { text-align: center; }
+        .stat-label { font-size: 0.8rem; color: var(--text-sub); display: block; margin-bottom: 4px; }
+        .stat-val { font-size: 1.4rem; font-feature-settings: "tnum"; }
+        
+        .dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+            vertical-align: middle;
+            margin-bottom: 2px;
+        }
+
+        .k-tag { 
+            background: #fff1f2; color: #be123c; 
+            padding: 5px 15px; border-radius: 20px; 
+            border: 1px solid #fda4af; font-size: 1rem;
+            /* 초기 상태: 투명하게 설정하여 빈칸처럼 보이게 함 */
+            opacity: 0; 
+            transition: opacity 0.5s ease-in; /* 부드럽게 나타나는 효과 */
+        }
+
+        .canvas-wrap {
+            position: relative;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            overflow: hidden;
+            aspect-ratio: 1/1;
+        }
+        canvas { display: block; width: 100%; height: 100%; }
+
+        .controls {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        
+        button {
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        button:hover { transform: translateY(-2px); border-color: #4f46e5; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.1); }
+        button:active { transform: scale(0.98); }
+
+        .btn-title { font-weight: 800; font-size: 1rem; margin-bottom: 4px; display: block; }
+        .btn-desc { font-size: 0.75rem; color: var(--text-sub); line-height: 1.2; }
+
+        .btn-pause { background: #fefce8; border-color: #fde047; }
+        .btn-pause.paused { background: #fee2e2; border-color: #fca5a5; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); } 70% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
+
         /* =========================================
-           2. 랜딩 페이지 스타일 (Landing Page)
+           랜딩 페이지 스타일 (Landing Page)
            ========================================= */
         #landing-page {
             position: fixed;
@@ -132,22 +217,23 @@
         }
         .btn-start:active { transform: scale(0.98); }
 
-        /* Footer 스타일 (Tailwind 변환) */
+        /* Footer 스타일 */
         .footer-container {
             position: absolute;
-            bottom: 2rem; /* bottom-8 */
+            bottom: 2rem;
             width: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 0.5rem; /* gap-2 */
-            color: #94a3b8; /* text-slate-400 */
-            font-size: 0.75rem; /* text-xs */
-            font-weight: 500; /* font-medium */
+            gap: 0.5rem;
+            color: #94a3b8;
+            font-size: 0.75rem;
+            font-weight: 500;
             z-index: 10;
         }
 
         .footer-link {
+            position: relative;
             transition: opacity 0.2s;
             display: flex;
             align-items: center;
@@ -156,9 +242,31 @@
             opacity: 0.8;
         }
 
+        .footer-link::after {
+            content: '오류 문의';
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            margin-bottom: 8px;
+            padding: 4px 8px;
+            background-color: #1e293b;
+            color: white;
+            font-size: 0.75rem;
+            border-radius: 4px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .footer-link:hover::after {
+            opacity: 1;
+        }
+
         .notion-icon {
-            width: 1rem; /* w-4 */
-            height: 1rem; /* h-4 */
+            width: 1rem;
+            height: 1rem;
             opacity: 0.6;
             transition: all 0.2s;
             filter: grayscale(100%);
@@ -174,104 +282,18 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* =========================================
-           3. 시뮬레이션 화면 스타일 (Simulation UI)
-           ========================================= */
+        /* 시뮬레이션 컨테이너 스타일 */
         #simulation-container {
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 20px; /* Reduced padding (originally 40px 20px) */
+            padding: 20px;
             animation: fadeIn 0.8s ease forwards;
-            max-width: 960px; /* Reduced max-width (originally 1200px) -> approx 80% */
-            margin: 60px auto 0; /* Added top margin to move it down */
+            max-width: 1000px;
+            margin: 60px auto 0;
         }
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
-        .header { text-align: center; margin-bottom: 20px; /* Reduced from 30px */ }
-        .header h1 { margin: 0; font-size: 1.8rem; /* Reduced from 2rem */ font-weight: 800; color: #1e293b; }
-        .header p { margin: 6px 0 0; color: var(--text-sub); font-size: 0.95rem; /* Slightly reduced */ }
-
-        .grid-container {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 16px; /* Reduced gap (originally 24px) */
-            width: 100%;
-        }
-
-        .panel {
-            background: var(--panel-bg);
-            border-radius: 16px; /* Slightly smaller radius */
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-            border: 1px solid #e2e8f0;
-            padding: 16px; /* Reduced padding (originally 24px) */
-            backdrop-filter: blur(10px);
-        }
-
-        .status-bar {
-            grid-column: 1 / -1;
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-            font-weight: 700;
-        }
-        .stat-box { text-align: center; }
-        .stat-label { font-size: 0.8rem; color: var(--text-sub); display: block; margin-bottom: 4px; }
-        .stat-val { font-size: 1.4rem; /* Reduced from 1.6rem */ font-feature-settings: "tnum"; font-weight: 800; }
-        
-        .dot {
-            display: inline-block; width: 8px; height: 8px; /* Slightly smaller dot */
-            border-radius: 50%; margin-right: 6px;
-        }
-
-        .k-tag { 
-            background: #fff1f2; color: #be123c; 
-            padding: 6px 16px; /* Compact padding */
-            border-radius: 30px; 
-            border: 1px solid #fda4af; font-size: 1rem; /* Reduced font size */
-        }
-
-        .canvas-wrap {
-            position: relative;
-            background: white;
-            border-radius: 12px;
-            border: 1px solid #cbd5e1;
-            overflow: hidden;
-            aspect-ratio: 1/1;
-            box-shadow: inset 0 0 20px rgba(0,0,0,0.02);
-        }
-        canvas { display: block; width: 100%; height: 100%; }
-
-        .controls {
-            grid-column: 1 / -1;
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 12px; /* Reduced gap */
-        }
-        
-        .btn-control {
-            background: white;
-            border: 1px solid #cbd5e1;
-            border-radius: 12px;
-            padding: 12px; /* Reduced padding */
-            cursor: pointer;
-            transition: all 0.2s;
-            text-align: center;
-        }
-        .btn-control:hover { 
-            transform: translateY(-2px); 
-            border-color: var(--primary-color); 
-            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.1); 
-        }
-        .btn-control:active { transform: scale(0.98); }
-
-        .btn-title { font-weight: 800; font-size: 1rem; /* Slightly reduced */ margin-bottom: 2px; display: block; }
-        .btn-desc { font-size: 0.75rem; color: var(--text-sub); line-height: 1.3; }
-
-        .btn-pause { background: #fefce8; border-color: #fde047; }
-        .btn-pause.paused { background: #fee2e2; border-color: #fca5a5; animation: pulse 1.5s infinite; }
-        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); } 70% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
     </style>
 </head>
 <body>
@@ -298,8 +320,8 @@
 
         <!-- Footer 추가 -->
         <footer class="footer-container">
-            <span>© 2025 사이음(sci_eum). 과학의 사이, 사람을 잇다.</span>
-            <a href="https://knuechem13.notion.site/ebd/2ba137a305b880fbac23d7b204098e51" target="_blank" class="footer-link" title="오류 문의">
+            <span>© 2026 사이음(sci_eum). 과학의 사이, 사람을 잇다.</span>
+            <a href="https://fern-crater-01e.notion.site/2d67ccb904db81c5b78ae61f5a7d6e50?pvs=105" target="_blank" class="footer-link" title="오류 문의">
                 <img src="https://upload.wikimedia.org/wikipedia/commons/e/e9/Notion-logo.svg" alt="Notion" class="notion-icon">
             </a>
         </footer>
@@ -308,56 +330,56 @@
     <!-- 2. 시뮬레이션 화면 (초기 숨김) -->
     <div id="simulation-container" class="hidden-screen">
         <div class="header">
-            <h1>평형 상수 실험실</h1>
-            <p>2NO₂(g) ⇄ N₂O₄(g), 반응 전 후 온도는 일정</p>
+        <h1>평형 상수</h1>
+        <p>2NO₂(g) ⇄ N₂O₄(g), 반응 전 후 온도는 일정</p>
+    </div>
+
+    <div class="grid-container">
+        
+        <div class="panel status-bar">
+            <div class="stat-box" style="color: var(--color-no2);">
+                <span class="stat-label"><span class="dot" style="background-color: var(--color-no2);"></span>반응물 [NO₂]</span>
+                <span class="stat-val" id="concA">0.0000 M</span>
+            </div>
+            <div class="stat-box">
+                <!-- ID 추가 및 초기값 제거 -->
+                <span class="k-tag" id="kDisplay">K ≈ <span id="valK"></span></span>
+            </div>
+            <div class="stat-box" style="color: var(--color-n2o4);">
+                <span class="stat-label"><span class="dot" style="background-color: var(--color-n2o4);"></span>생성물 [N₂O₄]</span>
+                <span class="stat-val" id="concB">0.0000 M</span>
+            </div>
         </div>
 
-        <div class="grid-container">
-            
-            <div class="panel status-bar">
-                <div class="stat-box" style="color: var(--color-no2);">
-                    <span class="stat-label"><span class="dot" style="background-color: var(--color-no2);"></span>반응물 [NO₂]</span>
-                    <span class="stat-val" id="concA">0.0000 M</span>
-                </div>
-                <div class="stat-box">
-                    <span class="k-tag">K ≈ <span id="valK">...</span></span>
-                </div>
-                <div class="stat-box" style="color: var(--color-n2o4);">
-                    <span class="stat-label"><span class="dot" style="background-color: var(--color-n2o4);"></span>생성물 [N₂O₄]</span>
-                    <span class="stat-val" id="concB">0.0000 M</span>
-                </div>
+        <div class="panel" style="padding:10px;">
+            <div class="canvas-wrap">
+                <canvas id="simCanvas" width="450" height="450"></canvas>
             </div>
+        </div>
 
-            <div class="panel" style="padding:10px;">
-                <div class="canvas-wrap">
-                    <canvas id="simCanvas" width="450" height="450"></canvas>
-                </div>
+        <div class="panel" style="padding:10px;">
+            <div class="canvas-wrap">
+                <canvas id="chartCanvas"></canvas>
             </div>
+        </div>
 
-            <div class="panel" style="padding:10px;">
-                <div class="canvas-wrap">
-                    <canvas id="chartCanvas"></canvas>
-                </div>
-            </div>
-
-            <div class="controls">
-                <button class="btn-control" onclick="startScenario('A')">
-                    <span class="btn-title" style="color:var(--color-no2)">실험 (가)</span>
-                    <span class="btn-desc">초기 농도<br>[NO₂] 0.06 M</span>
-                </button>
-                <button class="btn-control" onclick="startScenario('B')">
-                    <span class="btn-title" style="color:var(--color-n2o4)">실험 (나)</span>
-                    <span class="btn-desc">초기 농도<br>[N₂O₄] 0.04 M</span>
-                </button>
-                <button class="btn-control" onclick="startScenario('C')">
-                    <span class="btn-title" style="color:#7e22ce">실험 (다)</span>
-                    <span class="btn-desc">혼합 초기 농도<br>NO₂ & N₂O₄</span>
-                </button>
-                <button class="btn-control btn-pause" id="pauseBtn" onclick="togglePause()">
-                    <span class="btn-title" id="pauseText">⏸ 일시정지</span>
-                    <span class="btn-desc">화면 멈춤/재개</span>
-                </button>
-            </div>
+        <div class="controls">
+            <button onclick="startScenario('A')">
+                <span class="btn-title" style="color:var(--color-no2)">실험 (가)</span>
+                <span class="btn-desc">초기 농도<br>[NO₂] 0.06 M, [N₂O₄] 0 M</span>
+            </button>
+            <button onclick="startScenario('B')">
+                <span class="btn-title" style="color:var(--color-n2o4)">실험 (나)</span>
+                <span class="btn-desc">초기 농도<br>[NO₂] 0 M, [N₂O₄] 0.04 M</span>
+            </button>
+            <button onclick="startScenario('C')">
+                <span class="btn-title" style="color:#7e22ce">실험 (다)</span>
+                <span class="btn-desc">초기 농도<br>[NO₂] 0.06 M, [N₂O₄] 0.02 M</span>
+            </button>
+            <button class="btn-pause" id="pauseBtn" onclick="togglePause()">
+                <span class="btn-title" id="pauseText">⏸ 일시정지</span>
+                <span class="btn-desc">화면 멈춤/재개</span>
+            </button>
         </div>
     </div>
 
@@ -379,7 +401,7 @@
         }, 500);
     }
 
-    // --- 시뮬레이션 로직 (기존 코드 통합) ---
+    // --- 시뮬레이션 로직 ---
     window.onload = function() {
         const canvas = document.getElementById('simCanvas');
         const ctx = canvas.getContext('2d');
@@ -402,14 +424,15 @@
         resizeCanvas();
         window.addEventListener('resize', resizeCanvas);
 
-        // 설정 변수
+        // --- 🧪 설정 변수 ---
+        const CONC_SCALE = 16666.666; 
         const SPEED = 2.5; 
         const RADIUS_A = 4.0; 
         const RADIUS_B = 4.0; 
         const PROB_FORWARD = 0.5;
         const PROB_REVERSE = 0.005;
 
-        // 데이터 설정
+        // --- 📊 데이터 시뮬레이션 설정 (표 데이터 기반) ---
         const SCENARIO_DATA = {
             'A': { startA: 0.06, startB: 0, endA: 0.0107, endB: 0.0246 },
             'B': { startA: 0, startB: 0.04, endA: 0.0125, endB: 0.0337 }, 
@@ -426,6 +449,7 @@
 
         Chart.defaults.font.family = "'Pretendard', sans-serif";
 
+        // 입자 클래스 (시각 효과용)
         class Particle {
             constructor(type, x, y) {
                 this.type = type; 
@@ -439,6 +463,7 @@
 
             update() {
                 if(isPaused) return;
+
                 this.x += this.vx;
                 this.y += this.vy;
 
@@ -450,7 +475,9 @@
                     this.vy *= -1;
                     this.y = Math.max(RADIUS_A, Math.min(HEIGHT - RADIUS_A, this.y));
                 }
+
                 if (this.cooldown > 0) this.cooldown--;
+
                 if (this.type === 'B' && this.cooldown === 0) {
                     if (Math.random() < PROB_REVERSE) this.decompose();
                 }
@@ -486,6 +513,10 @@
             kHistory = [];
             timeStep = 0;
             isPaused = false;
+            
+            // 시나리오 시작 시 K값 숨김
+            document.getElementById('kDisplay').style.opacity = '0';
+            
             updatePauseUI();
 
             if (chart) {
@@ -502,6 +533,7 @@
             spawnParticles('B', pCountB);
             
             pushGraphData(data.startA, data.startB);
+            
             if (chart) chart.update();
         }
 
@@ -564,36 +596,40 @@
 
         function updateStats() {
             if(isPaused) return;
+
             const data = SCENARIO_DATA[currentScenario];
+            
             const rate = 0.02; 
             const progress = 1 - Math.exp(-timeStep * rate);
             
             let concA = data.startA + (data.endA - data.startA) * progress;
             let concB = data.startB + (data.endB - data.startB) * progress;
 
+            // 평형 상태(진행률 95% 이상)
             if (progress > 0.95) {
                 const drift = Math.sin(timeStep * 0.05); 
                 const jitter = (Math.random() - 0.5) * 0.5;
                 const fluctuationA = (drift + jitter) * 0.00004;
                 const fluctuationB = -fluctuationA * 0.5; 
+
                 concA += fluctuationA;
                 concB += fluctuationB;
             }
 
-            let currentK = 0;
-            if (concA > 0.0001) currentK = concB / (concA * concA);
-
-            kHistory.push(currentK);
-            if (kHistory.length > 50) kHistory.shift();
-            let avgK = kHistory.reduce((a, b) => a + b, 0) / kHistory.length;
-
             document.getElementById('concA').innerText = concA.toFixed(4) + " M";
             document.getElementById('concB').innerText = concB.toFixed(4) + " M";
             
-            if (timeStep > 50) { 
-                document.getElementById('valK').innerText = avgK.toFixed(0);
+            // [수정] 진행률 99.9% 이상일 때 K값 표시
+            // 화면에 표시되는 K값은 실시간 변동값이 아닌, '설정된 목표 농도'를 기준으로 계산된 고정값을 사용
+            const kDisplay = document.getElementById('kDisplay');
+            if (progress > 0.999) { 
+                // 목표값 기준 K 계산: 0.0246 / 0.0107^2 ≈ 215 (실험 가)
+                const fixedK = data.endB / (data.endA * data.endA);
+                document.getElementById('valK').innerText = fixedK.toFixed(0);
+                kDisplay.style.opacity = '1';
             } else {
-                document.getElementById('valK').innerText = "계산 중...";
+                // 아직 평형 아님 -> 빈칸 유지
+                kDisplay.style.opacity = '0';
             }
 
             if (timeStep % 5 === 0) {
